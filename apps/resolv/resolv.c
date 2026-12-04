@@ -370,6 +370,18 @@ newdata(void)
       }
 #endif /* RESOLV_CHECKS */
 
+#if RESOLV_CHECKS
+      /* The type, class, time to live and length of the answer, then
+	 as much data as that length. */
+      if(end - (unsigned char *)nameptr < 10 ||
+	 ((((unsigned char *)nameptr)[8] << 8) |
+	  ((unsigned char *)nameptr)[9]) >
+	 end - (unsigned char *)nameptr - 10) {
+	/* Not a reply which can be used: keep asking. */
+	namemapptr->state = STATE_ASKING;
+	return;
+      }
+#endif /* RESOLV_CHECKS */
       ans = (struct dns_answer *)nameptr;
       /*      printf("Answer: type %x, class %x, ttl %x, length %x\n",
 	     htons(ans->type), htons(ans->class), (htons(ans->ttl[0])

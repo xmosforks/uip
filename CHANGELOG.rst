@@ -48,3 +48,6 @@ UNRELEASED
   * FIXED: The DNS resolver read a name in a reply beyond the end of the message,
     where the name had no end or a part of it gave a length which ran past the
     message (CVE-2020-17440, CVE-2020-24335, ``UIP_CONF_RESOLV_CHECKS``).
+  * FIXED: The DNS resolver read as many answers as the header of a reply gave,
+    and as much of each as its length gave, beyond the end of the message
+    (CVE-2020-24334, ``UIP_CONF_RESOLV_CHECKS``).
