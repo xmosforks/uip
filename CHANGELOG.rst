@@ -14,3 +14,5 @@ UNRELEASED
     ``LICENSE`` file and this change log.
   * ADDED: ``UIP_CONF_EXTERNAL_BUFFER``, an expression for packet buffer storage
     which the port supplies in place of ``uip_buf``.
+  * ADDED: ``UIP_CONF_ACTIVE_OPEN``, which a port that only accepts connections
+    can define as 0 to leave out ``uip_connect()``.

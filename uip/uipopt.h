@@ -230,7 +230,11 @@
  *
  * \hideinitializer
  */
+#ifdef UIP_CONF_ACTIVE_OPEN
+#define UIP_ACTIVE_OPEN UIP_CONF_ACTIVE_OPEN
+#else /* UIP_CONF_ACTIVE_OPEN */
 #define UIP_ACTIVE_OPEN 1
+#endif /* UIP_CONF_ACTIVE_OPEN */
 
 /**
  * The maximum number of simultaneously open TCP connections.
