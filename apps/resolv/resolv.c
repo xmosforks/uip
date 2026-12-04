@@ -72,6 +72,20 @@
 /** \internal The maximum number of retries when asking for a name. */
 #define MAX_RETRIES 8
 
+/**
+ * \internal Determines if a received DNS message is checked.
+ *
+ * uIP 1.0 trusts the lengths in a reply. If this is turned on, each
+ * part of a reply is checked to lie within the message. Set
+ * UIP_CONF_RESOLV_CHECKS to 0 in uip-conf.h for the behaviour of uIP
+ * 1.0.
+ */
+#ifndef UIP_CONF_RESOLV_CHECKS
+#define RESOLV_CHECKS 1
+#else /* UIP_CONF_RESOLV_CHECKS */
+#define RESOLV_CHECKS UIP_CONF_RESOLV_CHECKS
+#endif /* UIP_CONF_RESOLV_CHECKS */
+
 /** \internal The DNS message header. */
 struct dns_hdr {
   u16_t id;
@@ -133,6 +147,41 @@ static u8_t seqno;
 static struct uip_udp_conn *resolv_conn = NULL;
 
 
+#if RESOLV_CHECKS
+/*---------------------------------------------------------------------------*/
+/** \internal
+ * Walk through a compact encoded DNS name and return the end of it.
+ *
+ * \param query The start of the name.
+ * \param end The end of the DNS message.
+ *
+ * \return The end of the name, or NULL if the name does not end
+ * within the message.
+ */
+/*---------------------------------------------------------------------------*/
+static unsigned char *
+parse_name(unsigned char *query, unsigned char *end)
+{
+  unsigned char n;
+
+  while(query < end) {
+    n = *query++;
+    if(n == 0) {
+      return query;
+    }
+    if((n & 0xc0) != 0) {
+      /* A pointer to the rest of the name, which is of two bytes and
+	 ends the name. */
+      return query < end? query + 1: NULL;
+    }
+    if(n > end - query) {
+      return NULL;
+    }
+    query += n;
+  }
+  return NULL;
+}
+#else /* RESOLV_CHECKS */
 /*---------------------------------------------------------------------------*/
 /** \internal
  * Walk through a compact encoded DNS name and return the end of it.
@@ -158,6 +207,7 @@ parse_name(unsigned char *query)
   /*  printf("\n");*/
   return query + 1;
 }
+#endif /* RESOLV_CHECKS */
 /*---------------------------------------------------------------------------*/
 /** \internal
  * Runs through the list of names to see if there are any that have
@@ -240,8 +290,17 @@ newdata(void)
   static u8_t nquestions, nanswers;
   static u8_t i;
   register struct namemap *namemapptr;
+#if RESOLV_CHECKS
+  unsigned char *end;
+#endif /* RESOLV_CHECKS */
   
   hdr = (struct dns_hdr *)uip_appdata;
+#if RESOLV_CHECKS
+  if(uip_datalen() < sizeof(struct dns_hdr)) {
+    return;
+  }
+  end = (unsigned char *)uip_appdata + uip_datalen();
+#endif /* RESOLV_CHECKS */
   /*  printf("ID %d\n", htons(hdr->id));
       printf("Query %d\n", hdr->flags1 & DNS_FLAG1_RESPONSE);
       printf("Error %d\n", hdr->flags2 & DNS_FLAG2_ERR_MASK);
@@ -278,11 +337,29 @@ newdata(void)
     /* Skip the name in the question. XXX: This should really be
        checked agains the name in the question, to be sure that they
        match. */
+#if RESOLV_CHECKS
+    nameptr = (char *)parse_name((unsigned char *)uip_appdata + 12, end);
+    if(nameptr == NULL) {
+      /* Not a reply which can be used: keep asking. */
+      namemapptr->state = STATE_ASKING;
+      return;
+    }
+    nameptr += 4;
+#else /* RESOLV_CHECKS */
     nameptr = parse_name((char *)uip_appdata + 12) + 4;
+#endif /* RESOLV_CHECKS */
 
     while(nanswers > 0) {
       /* The first byte in the answer resource record determines if it
 	 is a compressed record or a normal one. */
+#if RESOLV_CHECKS
+      nameptr = (char *)parse_name((unsigned char *)nameptr, end);
+      if(nameptr == NULL) {
+        /* Not a reply which can be used: keep asking. */
+        namemapptr->state = STATE_ASKING;
+        return;
+      }
+#else /* RESOLV_CHECKS */
       if(*nameptr & 0xc0) {
 	/* Compressed name. */
 	nameptr +=2;
@@ -291,6 +368,7 @@ newdata(void)
 	/* Not compressed name. */
 	nameptr = parse_name((char *)nameptr);
       }
+#endif /* RESOLV_CHECKS */
 
       ans = (struct dns_answer *)nameptr;
       /*      printf("Answer: type %x, class %x, ttl %x, length %x\n",

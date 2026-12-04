@@ -45,3 +45,6 @@ UNRELEASED
     reassembly buffer was written up to 20 bytes beyond it, a reassembled packet
     was passed on short by 20 bytes, and one with a part missing before its end
     was passed on as complete (CVE-2020-17438, ``UIP_CONF_CHECK_REASSEMBLY``).
+  * FIXED: The DNS resolver read a name in a reply beyond the end of the message,
+    where the name had no end or a part of it gave a length which ran past the
+    message (CVE-2020-17440, CVE-2020-24335, ``UIP_CONF_RESOLV_CHECKS``).
