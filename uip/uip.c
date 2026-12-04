@@ -877,6 +877,16 @@ uip_process(u8_t flag)
   }
 
 #if !UIP_CONF_IPV6
+#if UIP_CHECK_IP_LENGTH
+  /* The lengths of the headers which follow, and the checksums, are
+     taken from the length in the IP header less the header itself. */
+  if(uip_len < UIP_IPH_LEN) {
+    UIP_STAT(++uip_stat.ip.drop);
+    UIP_LOG("ip: length shorter than the IP header.");
+    goto drop;
+  }
+#endif /* UIP_CHECK_IP_LENGTH */
+
   /* Check the fragment flag. */
   if((BUF->ipoffset[0] & 0x3f) != 0 ||
      BUF->ipoffset[1] != 0) {

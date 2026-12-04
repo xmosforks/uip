@@ -24,3 +24,6 @@ UNRELEASED
     an earlier connection, or an MSS of zero with which it could not send. It
     now starts with the IPv4 default of 536 bytes
     (``UIP_CONF_SYN_DEFAULT_MSS``).
+  * FIXED: A packet whose IP header gave a length shorter than the IP header
+    led to a checksum over some 64 kB of memory. It is now dropped
+    (CVE-2020-13987, ``UIP_CONF_CHECK_IP_LENGTH``).

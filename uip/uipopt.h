@@ -162,6 +162,25 @@
  */
 #define UIP_REASS_MAXAGE 40
 
+/**
+ * Determines if the length in the IP header is checked.
+ *
+ * uIP 1.0 accepts a packet whose IP header gives a length which is
+ * shorter than the IP header itself, and then calculates a checksum
+ * over some 64 kB of memory (CVE-2020-13987). If this is turned on,
+ * such a packet is dropped.
+ *
+ * This should be left on. Set UIP_CONF_CHECK_IP_LENGTH to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_CHECK_IP_LENGTH
+#define UIP_CHECK_IP_LENGTH UIP_CONF_CHECK_IP_LENGTH
+#else /* UIP_CONF_CHECK_IP_LENGTH */
+#define UIP_CHECK_IP_LENGTH 1
+#endif /* UIP_CONF_CHECK_IP_LENGTH */
+
 /** @} */
 
 /*------------------------------------------------------------------------------*/
