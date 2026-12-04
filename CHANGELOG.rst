@@ -41,3 +41,7 @@ UNRELEASED
     ``UIP_CONF_CHECK_URGENT``).
   * ADDED: ``UIP_CONF_REASSEMBLY``, to turn on the reassembly of IP fragments
     from ``uip-conf.h``. Off by default, as before.
+  * FIXED: With ``UIP_REASSEMBLY`` on, an IP fragment at the end of the
+    reassembly buffer was written up to 20 bytes beyond it, a reassembled packet
+    was passed on short by 20 bytes, and one with a part missing before its end
+    was passed on as complete (CVE-2020-17438, ``UIP_CONF_CHECK_REASSEMBLY``).

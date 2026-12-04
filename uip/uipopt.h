@@ -208,6 +208,30 @@
 #define UIP_CHECK_TRANSPORT_LENGTH 1
 #endif /* UIP_CONF_CHECK_TRANSPORT_LENGTH */
 
+/**
+ * Determines if the lengths of IP fragments are checked.
+ *
+ * This only has an effect if UIP_REASSEMBLY is turned on. The
+ * reassembly of uIP 1.0 does not allow for the IP header when it
+ * checks that a fragment fits its buffer, and can write up to 20
+ * bytes beyond it, or one byte beyond the map of what it has received
+ * (CVE-2020-17438). It also passes on a packet which is short by the
+ * length of the IP header, and one which has a part missing just
+ * before the end. If this is turned on, a fragment which does not fit
+ * is dropped along with its packet, and a packet is passed on when
+ * all of it has been received.
+ *
+ * This should be left on. Set UIP_CONF_CHECK_REASSEMBLY to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_CHECK_REASSEMBLY
+#define UIP_CHECK_REASSEMBLY UIP_CONF_CHECK_REASSEMBLY
+#else /* UIP_CONF_CHECK_REASSEMBLY */
+#define UIP_CHECK_REASSEMBLY 1
+#endif /* UIP_CONF_CHECK_REASSEMBLY */
+
 /** @} */
 
 /*------------------------------------------------------------------------------*/

@@ -543,7 +543,13 @@ uip_listen(u16_t port)
 #if UIP_REASSEMBLY && !UIP_CONF_IPV6
 #define UIP_REASS_BUFSIZE (UIP_BUFSIZE - UIP_LLH_LEN)
 static u8_t uip_reassbuf[UIP_REASS_BUFSIZE];
+#if UIP_CHECK_REASSEMBLY
+/* A bit for each 8 bytes of the buffer, of which the last byte of the
+   bitmap might only be used in part. */
+static u8_t uip_reassbitmap[UIP_REASS_BUFSIZE / (8 * 8) + 1];
+#else /* UIP_CHECK_REASSEMBLY */
 static u8_t uip_reassbitmap[UIP_REASS_BUFSIZE / (8 * 8)];
+#endif /* UIP_CHECK_REASSEMBLY */
 static const u8_t bitmap_bits[8] = {0xff, 0x7f, 0x3f, 0x1f,
 				    0x0f, 0x07, 0x03, 0x01};
 static u16_t uip_reasslen;
@@ -585,8 +591,16 @@ uip_reass(void)
 
     /* If the offset or the offset + fragment length overflows the
        reassembly buffer, we discard the entire packet. */
+#if UIP_CHECK_REASSEMBLY
+    /* The data is put after the IP header, which leaves that much
+       less room for it. A length in the IP header which is shorter
+       than the header gives a len which is too long as well. */
+    if(offset > UIP_REASS_BUFSIZE - UIP_IPH_LEN ||
+       len > UIP_REASS_BUFSIZE - UIP_IPH_LEN - offset) {
+#else /* UIP_CHECK_REASSEMBLY */
     if(offset > UIP_REASS_BUFSIZE ||
        offset + len > UIP_REASS_BUFSIZE) {
+#endif /* UIP_CHECK_REASSEMBLY */
       uip_reasstmr = 0;
       goto nullreturn;
     }
@@ -635,7 +649,11 @@ uip_reass(void)
     if(uip_reassflags & UIP_REASS_FLAG_LASTFRAG) {
       /* Check all bytes up to and including all but the last byte in
 	 the bitmap. */
+#if UIP_CHECK_REASSEMBLY
+      for(i = 0; i < uip_reasslen / (8 * 8); ++i) {
+#else /* UIP_CHECK_REASSEMBLY */
       for(i = 0; i < uip_reasslen / (8 * 8) - 1; ++i) {
+#endif /* UIP_CHECK_REASSEMBLY */
 	if(uip_reassbitmap[i] != 0xff) {
 	  goto nullreturn;
 	}
@@ -651,6 +669,10 @@ uip_reass(void)
 	 buffer, so we allocate a pbuf and copy the packet into it. We
 	 also reset the timer. */
       uip_reasstmr = 0;
+#if UIP_CHECK_REASSEMBLY
+      /* The packet is the IP header followed by the data. */
+      uip_reasslen += UIP_IPH_LEN;
+#endif /* UIP_CHECK_REASSEMBLY */
       memcpy(BUF, FBUF, uip_reasslen);
 
       /* Pretend to be a "normal" (i.e., not fragmented) IP packet
