@@ -39,3 +39,5 @@ UNRELEASED
     application a data length of some 64 kB. No more than the data in the
     segment is now discarded as urgent (CVE-2020-17437,
     ``UIP_CONF_CHECK_URGENT``).
+  * ADDED: ``UIP_CONF_REASSEMBLY``, to turn on the reassembly of IP fragments
+    from ``uip-conf.h``. Off by default, as before.

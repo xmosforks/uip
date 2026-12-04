@@ -153,7 +153,11 @@
  *
  * \hideinitializer
  */
+#ifdef UIP_CONF_REASSEMBLY
+#define UIP_REASSEMBLY UIP_CONF_REASSEMBLY
+#else /* UIP_CONF_REASSEMBLY */
 #define UIP_REASSEMBLY 0
+#endif /* UIP_CONF_REASSEMBLY */
 
 /**
  * The maximum time an IP fragment should wait in the reassembly
