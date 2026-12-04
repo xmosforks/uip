@@ -698,6 +698,9 @@ uip_process(u8_t flag)
   if(flag == UIP_POLL_REQUEST) {
     if((uip_connr->tcpstateflags & UIP_TS_MASK) == UIP_ESTABLISHED &&
        !uip_outstanding(uip_connr)) {
+#if UIP_POLL_RESET_LEN
+	uip_len = uip_slen = 0;
+#endif /* UIP_POLL_RESET_LEN */
 	uip_flags = UIP_POLL;
 	UIP_APPCALL();
 	goto appsend;

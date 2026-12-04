@@ -237,6 +237,27 @@
 #endif /* UIP_CONF_ACTIVE_OPEN */
 
 /**
+ * Determines if the length variables are cleared for a poll request.
+ *
+ * In uIP 1.0, uip_poll_conn() calls the application without clearing
+ * uip_len and uip_slen. If the application has nothing to send, the
+ * length of what another connection last sent is taken as data to
+ * send on this one. The periodic timer clears both before it polls
+ * the application. If this is turned on, a poll request does the
+ * same.
+ *
+ * This should be left on. Set UIP_CONF_POLL_RESET_LEN to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_POLL_RESET_LEN
+#define UIP_POLL_RESET_LEN UIP_CONF_POLL_RESET_LEN
+#else /* UIP_CONF_POLL_RESET_LEN */
+#define UIP_POLL_RESET_LEN 1
+#endif /* UIP_CONF_POLL_RESET_LEN */
+
+/**
  * The maximum number of simultaneously open TCP connections.
  *
  * Since the TCP connections are statically allocated, turning this
