@@ -35,3 +35,7 @@ UNRELEASED
     read the option from beyond the TCP header, and an MSS of zero was accepted.
     An option must now lie within the header, and an MSS of zero is ignored
     (CVE-2020-13988, ``UIP_CONF_CHECK_TCP_OPTIONS``).
+  * FIXED: A TCP urgent pointer beyond the data of its segment gave the
+    application a data length of some 64 kB. No more than the data in the
+    segment is now discarded as urgent (CVE-2020-17437,
+    ``UIP_CONF_CHECK_URGENT``).

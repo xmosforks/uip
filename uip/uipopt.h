@@ -417,6 +417,27 @@
 #endif /* UIP_CONF_CHECK_TCP_OPTIONS */
 
 /**
+ * Determines if the TCP urgent pointer is checked.
+ *
+ * Unless UIP_URGDATA is turned on, uIP discards urgent data by
+ * removing as many bytes as the urgent pointer gives from the start
+ * of the data. uIP 1.0 does not check that there is as much data as
+ * that, and the length of the data wraps to some 64 kB when there is
+ * not (CVE-2020-17437). If this is turned on, no more than the data
+ * in the segment is discarded.
+ *
+ * This should be left on. Set UIP_CONF_CHECK_URGENT to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_CHECK_URGENT
+#define UIP_CHECK_URGENT UIP_CONF_CHECK_URGENT
+#else /* UIP_CONF_CHECK_URGENT */
+#define UIP_CHECK_URGENT 1
+#endif /* UIP_CONF_CHECK_URGENT */
+
+/**
  * The size of the advertised receiver's window.
  *
  * Should be set low (i.e., to the size of the uip_buf buffer) is the

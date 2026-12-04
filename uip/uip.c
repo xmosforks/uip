@@ -1685,8 +1685,18 @@ uip_process(u8_t flag)
     } else {
       uip_urglen = 0;
 #else /* UIP_URGDATA > 0 */
+#if UIP_CHECK_URGENT
+      /* No more than the data in the segment is urgent. */
+      tmp16 = (BUF->urgp[0] << 8) | BUF->urgp[1];
+      if(tmp16 > uip_len) {
+	tmp16 = uip_len;
+      }
+      uip_appdata = ((char *)uip_appdata) + tmp16;
+      uip_len -= tmp16;
+#else /* UIP_CHECK_URGENT */
       uip_appdata = ((char *)uip_appdata) + ((BUF->urgp[0] << 8) | BUF->urgp[1]);
       uip_len -= (BUF->urgp[0] << 8) | BUF->urgp[1];
+#endif /* UIP_CHECK_URGENT */
 #endif /* UIP_URGDATA > 0 */
     }
 
