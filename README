@@ -1,3 +1,59 @@
+uIP 1.0, maintained fork
+========================
+
+This is a maintained fork of uIP 1.0 by Adam Dunkels. The original
+sources are no longer developed: https://github.com/adamdunkels/uip
+holds the historical releases, which this repository keeps under the
+tags uip-0-5, uip-0-6, uip-0-9 and uip-1-0.
+
+The fork fixes known faults in the handling of received packets and
+adds a small number of options. It does not add features.
+
+* Fixes are on by default. Each has a setting for uip-conf.h which
+  gives the behaviour of uIP 1.0.
+* Options are off by default, so a port written for uIP 1.0 builds
+  and behaves as before, apart from the fixes.
+
+CHANGELOG.rst lists each change and its setting. uip-1.0-changelog.txt
+is the original record of the changes up to uIP 1.0. The tests in
+tests/ run on a host: "make -C tests".
+
+AMNESIA:33
+----------
+
+In December 2020 Forescout Research Labs published AMNESIA:33, a
+study of vulnerabilities in small TCP/IP stacks (CISA advisory
+ICSA-20-343-01). Eight of them are in uIP 1.0, and have been
+addressed in this fork:
+
+  CVE-2020-13987  uip/uip.c    Length in the IP header not checked
+  CVE-2020-13988  uip/uip.c    Lengths of TCP options not checked
+  CVE-2020-17437  uip/uip.c    TCP urgent pointer not checked
+  CVE-2020-17438  uip/uip.c    Lengths of IP fragments not checked
+  CVE-2020-17439  apps/resolv  DNS replies not matched to a query
+  CVE-2020-17440  apps/resolv  DNS names not checked for their end
+  CVE-2020-24334  apps/resolv  Number of DNS answers not checked
+  CVE-2020-24335  apps/resolv  DNS names not kept within the message
+
+CVE-2020-17439 is also about DNS transaction IDs which can be
+predicted. That part needs the port to supply the IDs: see below.
+
+Known issues
+------------
+
+* DNS transaction IDs can be predicted unless the port supplies them
+  with UIP_CONF_RESOLV_ID. uIP has no source of random numbers.
+* A TCP reset is accepted without a check of its sequence number.
+* Initial TCP sequence numbers can be predicted.
+* The IPv6 support is rudimentary, as it was in uIP 1.0, and has not
+  been reviewed.
+* IP fragment reassembly, which is off by default, holds one packet
+  at a time and was described in uIP 1.0 as not well tested.
+
+The original README follows.
+
+----------------------------------------------------------------------
+
 uIP is a very small implementation of the TCP/IP stack that is written
 by Adam Dunkels <adam@sics.se>. More information can be obtained 
 at the uIP homepage at http://www.sics.se/~adam/uip/.
