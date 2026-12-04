@@ -57,3 +57,4 @@ UNRELEASED
   * ADDED: ``UIP_CONF_RESOLV_ID``, an expression with which a port supplies DNS
     transaction IDs that cannot be predicted. Without it they are as in uIP
     1.0.
+  * ADDED: Tests in ``tests``, which send the packets above to uIP on a host.
