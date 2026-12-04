@@ -51,3 +51,9 @@ UNRELEASED
   * FIXED: The DNS resolver read as many answers as the header of a reply gave,
     and as much of each as its length gave, beyond the end of the message
     (CVE-2020-24334, ``UIP_CONF_RESOLV_CHECKS``).
+  * FIXED: The DNS resolver took any message with the ID of a question to be
+    its reply. A reply must now be a response which repeats the question that
+    was asked (CVE-2020-17439, ``UIP_CONF_RESOLV_CHECKS``).
+  * ADDED: ``UIP_CONF_RESOLV_ID``, an expression with which a port supplies DNS
+    transaction IDs that cannot be predicted. Without it they are as in uIP
+    1.0.

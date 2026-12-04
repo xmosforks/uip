@@ -75,10 +75,18 @@
 /**
  * \internal Determines if a received DNS message is checked.
  *
- * uIP 1.0 trusts the lengths in a reply. If this is turned on, each
- * part of a reply is checked to lie within the message. Set
- * UIP_CONF_RESOLV_CHECKS to 0 in uip-conf.h for the behaviour of uIP
- * 1.0.
+ * uIP 1.0 trusts the lengths in a reply, and takes a message to be
+ * the reply to a question from its ID alone. If this is turned on,
+ * each part of a reply is checked to lie within the message, and the
+ * message must be a response which repeats the question that was
+ * asked. Set UIP_CONF_RESOLV_CHECKS to 0 in uip-conf.h for the
+ * behaviour of uIP 1.0.
+ *
+ * The ID of a question is the number of its entry in the table of
+ * names, as in uIP 1.0, which is easily guessed. With the checks
+ * turned on, a port can define UIP_CONF_RESOLV_ID in uip-conf.h as an
+ * expression which gives a 16-bit number that cannot be predicted,
+ * and that is used as the ID of each question sent.
  */
 #ifndef UIP_CONF_RESOLV_CHECKS
 #define RESOLV_CHECKS 1
@@ -129,6 +137,9 @@ struct namemap {
   u8_t retries;
   u8_t seqno;
   u8_t err;
+#if RESOLV_CHECKS
+  u16_t id;
+#endif /* RESOLV_CHECKS */
   char name[32];
   uip_ipaddr_t ipaddr;
 };
@@ -248,7 +259,16 @@ check_entries(void)
       }
       hdr = (struct dns_hdr *)uip_appdata;
       memset(hdr, 0, sizeof(struct dns_hdr));
+#if RESOLV_CHECKS
+#ifdef UIP_CONF_RESOLV_ID
+      namemapptr->id = UIP_CONF_RESOLV_ID;
+#else /* UIP_CONF_RESOLV_ID */
+      namemapptr->id = htons(i);
+#endif /* UIP_CONF_RESOLV_ID */
+      hdr->id = namemapptr->id;
+#else /* RESOLV_CHECKS */
       hdr->id = htons(i);
+#endif /* RESOLV_CHECKS */
       hdr->flags1 = DNS_FLAG1_RD;
       hdr->numquestions = HTONS(1);
       query = (char *)uip_appdata + 12;
@@ -276,6 +296,38 @@ check_entries(void)
     }
   }
 }
+#if RESOLV_CHECKS
+/*---------------------------------------------------------------------------*/
+/** \internal
+ * Check that the question in a reply is the one that was asked.
+ *
+ * \param query The name in the question of the reply.
+ * \param end The end of the DNS message.
+ * \param name The hostname that was asked for.
+ *
+ * \return Non-zero if the name is the hostname, as check_entries()
+ * encodes it.
+ */
+/*---------------------------------------------------------------------------*/
+static u8_t
+question_matches(unsigned char *query, unsigned char *end, char *name)
+{
+  u8_t n;
+
+  --name;
+  do {
+    ++name;
+    for(n = 0; name[n] != '.' && name[n] != 0; ++n);
+    if(end - query < n + 1 || *query != n ||
+       memcmp(query + 1, name, n) != 0) {
+      return 0;
+    }
+    query += n + 1;
+    name += n;
+  } while(*name != 0);
+  return query < end && *query == 0;
+}
+#endif /* RESOLV_CHECKS */
 /*---------------------------------------------------------------------------*/
 /** \internal
  * Called when new UDP data arrives.
@@ -313,10 +365,26 @@ newdata(void)
 
   /* The ID in the DNS header should be our entry into the name
      table. */
+#if RESOLV_CHECKS
+  /* With the checks, the message must also be a response, to a
+     question which is still being asked, and repeat that question. */
+  for(i = 0; i < RESOLV_ENTRIES; ++i) {
+    if(names[i].state == STATE_ASKING && names[i].id == hdr->id) {
+      break;
+    }
+  }
+  namemapptr = &names[i];
+  if(i < RESOLV_ENTRIES &&
+     (hdr->flags1 & DNS_FLAG1_RESPONSE) != 0 &&
+     hdr->numquestions == HTONS(1) &&
+     question_matches((unsigned char *)uip_appdata + 12, end,
+		      namemapptr->name)) {
+#else /* RESOLV_CHECKS */
   i = htons(hdr->id);
   namemapptr = &names[i];
   if(i < RESOLV_ENTRIES &&
      namemapptr->state == STATE_ASKING) {
+#endif /* RESOLV_CHECKS */
 
     /* This entry is now finished. */
     namemapptr->state = STATE_DONE;
