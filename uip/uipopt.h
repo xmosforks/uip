@@ -181,6 +181,29 @@
 #define UIP_CHECK_IP_LENGTH 1
 #endif /* UIP_CONF_CHECK_IP_LENGTH */
 
+/**
+ * Determines if the TCP or UDP header is checked to lie within the
+ * packet.
+ *
+ * uIP 1.0 takes the length of the data in a packet to be what is left
+ * after the TCP header, of the length which that header gives, or
+ * after the UDP header. If the packet is shorter than the header the
+ * length wraps, and the application is given a length of some 64 kB.
+ * The same fault in the copy of uIP in open-iscsi is CVE-2026-18727.
+ * If this is turned on, such a packet is dropped, as is one whose TCP
+ * header gives a length shorter than a TCP header.
+ *
+ * This should be left on. Set UIP_CONF_CHECK_TRANSPORT_LENGTH to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_CHECK_TRANSPORT_LENGTH
+#define UIP_CHECK_TRANSPORT_LENGTH UIP_CONF_CHECK_TRANSPORT_LENGTH
+#else /* UIP_CONF_CHECK_TRANSPORT_LENGTH */
+#define UIP_CHECK_TRANSPORT_LENGTH 1
+#endif /* UIP_CONF_CHECK_TRANSPORT_LENGTH */
+
 /** @} */
 
 /*------------------------------------------------------------------------------*/

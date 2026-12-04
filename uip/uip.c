@@ -1100,6 +1100,14 @@ uip_process(u8_t flag)
      UDP/IP headers, but let the UDP application do all the hard
      work. If the application sets uip_slen, it has a packet to
      send. */
+#if UIP_CHECK_TRANSPORT_LENGTH
+  /* The UDP header lies within the packet. */
+  if(uip_len < UIP_IPUDPH_LEN) {
+    UIP_STAT(++uip_stat.udp.drop);
+    UIP_LOG("udp: packet shorter than the UDP header.");
+    goto drop;
+  }
+#endif /* UIP_CHECK_TRANSPORT_LENGTH */
 #if UIP_UDP_CHECKSUMS
   uip_len = uip_len - UIP_IPUDPH_LEN;
   uip_appdata = &uip_buf[UIP_LLH_LEN + UIP_IPUDPH_LEN];
@@ -1199,6 +1207,16 @@ uip_process(u8_t flag)
   }
   
   
+#if UIP_CHECK_TRANSPORT_LENGTH
+  /* The TCP header, with its options, lies within the packet. */
+  c = (BUF->tcpoffset >> 4) << 2;
+  if(c < UIP_TCPH_LEN || uip_len < UIP_IPH_LEN + c) {
+    UIP_STAT(++uip_stat.tcp.drop);
+    UIP_LOG("tcp: bad header length.");
+    goto drop;
+  }
+#endif /* UIP_CHECK_TRANSPORT_LENGTH */
+
   /* Demultiplex this segment. */
   /* First check any active connections. */
   for(uip_connr = &uip_conns[0]; uip_connr <= &uip_conns[UIP_CONNS - 1];

@@ -27,3 +27,7 @@ UNRELEASED
   * FIXED: A packet whose IP header gave a length shorter than the IP header
     led to a checksum over some 64 kB of memory. It is now dropped
     (CVE-2020-13987, ``UIP_CONF_CHECK_IP_LENGTH``).
+  * FIXED: A packet shorter than its TCP or UDP header gave the application a
+    data length of some 64 kB. It is now dropped, as is a TCP header which
+    gives a length of less than 20 bytes (reported for the copy of uIP in
+    open-iscsi as CVE-2026-18727, ``UIP_CONF_CHECK_TRANSPORT_LENGTH``).
