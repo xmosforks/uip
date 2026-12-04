@@ -20,3 +20,7 @@ UNRELEASED
     none to send, of the length which another connection had last sent. The
     lengths are now cleared before the application is called
     (``UIP_CONF_POLL_RESET_LEN``).
+  * FIXED: An incoming connection whose SYN had no MSS option used the MSS of
+    an earlier connection, or an MSS of zero with which it could not send. It
+    now starts with the IPv4 default of 536 bytes
+    (``UIP_CONF_SYN_DEFAULT_MSS``).

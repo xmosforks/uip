@@ -330,6 +330,28 @@
 #define UIP_TCP_MSS     (UIP_BUFSIZE - UIP_LLH_LEN - UIP_TCPIP_HLEN)
 
 /**
+ * Determines if a new connection starts with the default IPv4 MSS.
+ *
+ * In uIP 1.0 the MSS of an incoming connection is only set when its
+ * SYN has an MSS option. Without the option, the connection has the
+ * MSS of whichever connection last used its entry in the connection
+ * table, or an MSS of zero and so cannot send. If this is turned on,
+ * each incoming connection starts with an MSS of 536 bytes, or
+ * UIP_TCP_MSS if that is smaller, which an MSS option in the SYN then
+ * replaces.
+ *
+ * This should be left on. Set UIP_CONF_SYN_DEFAULT_MSS to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_SYN_DEFAULT_MSS
+#define UIP_SYN_DEFAULT_MSS UIP_CONF_SYN_DEFAULT_MSS
+#else /* UIP_CONF_SYN_DEFAULT_MSS */
+#define UIP_SYN_DEFAULT_MSS 1
+#endif /* UIP_CONF_SYN_DEFAULT_MSS */
+
+/**
  * The size of the advertised receiver's window.
  *
  * Should be set low (i.e., to the size of the uip_buf buffer) is the

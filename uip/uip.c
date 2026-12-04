@@ -1314,6 +1314,10 @@ uip_process(u8_t flag)
   uip_connr->rport = BUF->srcport;
   uip_ipaddr_copy(uip_connr->ripaddr, BUF->srcipaddr);
   uip_connr->tcpstateflags = UIP_SYN_RCVD;
+#if UIP_SYN_DEFAULT_MSS
+  uip_connr->initialmss = uip_connr->mss =
+    UIP_TCP_MSS < 536? UIP_TCP_MSS: 536;
+#endif /* UIP_SYN_DEFAULT_MSS */
 
   uip_connr->snd_nxt[0] = iss[0];
   uip_connr->snd_nxt[1] = iss[1];
