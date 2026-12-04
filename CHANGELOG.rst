@@ -31,3 +31,7 @@ UNRELEASED
     data length of some 64 kB. It is now dropped, as is a TCP header which
     gives a length of less than 20 bytes (reported for the copy of uIP in
     open-iscsi as CVE-2026-18727, ``UIP_CONF_CHECK_TRANSPORT_LENGTH``).
+  * FIXED: The length of a TCP option in a SYN could make uIP loop for ever, or
+    read the option from beyond the TCP header, and an MSS of zero was accepted.
+    An option must now lie within the header, and an MSS of zero is ignored
+    (CVE-2020-13988, ``UIP_CONF_CHECK_TCP_OPTIONS``).

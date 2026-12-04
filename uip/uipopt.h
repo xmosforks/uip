@@ -394,6 +394,29 @@
 #endif /* UIP_CONF_SYN_DEFAULT_MSS */
 
 /**
+ * Determines if the options of a received SYN are checked.
+ *
+ * uIP 1.0 trusts the length of each TCP option in a SYN. A length can
+ * be chosen to make it loop for ever, and an option is read even
+ * where it runs past the end of the TCP header (CVE-2020-13988). It
+ * also accepts an MSS of zero, with which a connection cannot send.
+ * If this is turned on, an option which does not lie within the TCP
+ * header ends the parsing of the options, and an MSS of zero is
+ * ignored. The header itself is checked to lie within the packet by
+ * UIP_CHECK_TRANSPORT_LENGTH.
+ *
+ * This should be left on. Set UIP_CONF_CHECK_TCP_OPTIONS to 0 in
+ * uip-conf.h for the behaviour of uIP 1.0.
+ *
+ * \hideinitializer
+ */
+#ifdef UIP_CONF_CHECK_TCP_OPTIONS
+#define UIP_CHECK_TCP_OPTIONS UIP_CONF_CHECK_TCP_OPTIONS
+#else /* UIP_CONF_CHECK_TCP_OPTIONS */
+#define UIP_CHECK_TCP_OPTIONS 1
+#endif /* UIP_CONF_CHECK_TCP_OPTIONS */
+
+/**
  * The size of the advertised receiver's window.
  *
  * Should be set low (i.e., to the size of the uip_buf buffer) is the

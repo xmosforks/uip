@@ -680,6 +680,55 @@ uip_add_rcv_nxt(u16_t n)
   uip_conn->rcv_nxt[3] = uip_acc32[3];
 }
 /*---------------------------------------------------------------------------*/
+#if UIP_CHECK_TCP_OPTIONS
+/* Sets the MSS of a connection from the MSS option of the SYN in
+   uip_buf, if it has one. Each option must lie within the options of
+   the TCP header: one which does not ends the parsing. */
+static void
+uip_parse_mss(struct uip_conn *conn)
+{
+  u8_t *options;
+  u8_t i, end, opt, len;
+  u16_t mss;
+
+  if((BUF->tcpoffset & 0xf0) <= 0x50) {
+    return;
+  }
+  options = &uip_buf[UIP_TCPIP_HLEN + UIP_LLH_LEN];
+  end = ((BUF->tcpoffset >> 4) - 5) << 2;
+  for(i = 0; i < end;) {
+    opt = options[i];
+    if(opt == TCP_OPT_END) {
+      /* End of options. */
+      break;
+    } else if(opt == TCP_OPT_NOOP) {
+      /* NOP option. */
+      ++i;
+    } else {
+      /* All other options have a length field, which is of the whole
+	 option. */
+      if(end - i < 2) {
+	break;
+      }
+      len = options[i + 1];
+      if(len < 2 || len > end - i) {
+	break;
+      }
+      if(opt == TCP_OPT_MSS && len == TCP_OPT_MSS_LEN) {
+	mss = ((u16_t)options[i + 2] << 8) | (u16_t)options[i + 3];
+	if(mss != 0) {
+	  conn->initialmss = conn->mss =
+	    mss > UIP_TCP_MSS? UIP_TCP_MSS: mss;
+	}
+	/* And we are done processing options. */
+	break;
+      }
+      i += len;
+    }
+  }
+}
+#endif /* UIP_CHECK_TCP_OPTIONS */
+/*---------------------------------------------------------------------------*/
 void
 uip_process(u8_t flag)
 {
@@ -1361,6 +1410,9 @@ uip_process(u8_t flag)
   uip_add_rcv_nxt(1);
 
   /* Parse the TCP MSS option, if present. */
+#if UIP_CHECK_TCP_OPTIONS
+  uip_parse_mss(uip_connr);
+#else /* UIP_CHECK_TCP_OPTIONS */
   if((BUF->tcpoffset & 0xf0) > 0x50) {
     for(c = 0; c < ((BUF->tcpoffset >> 4) - 5) << 2 ;) {
       opt = uip_buf[UIP_TCPIP_HLEN + UIP_LLH_LEN + c];
@@ -1392,6 +1444,7 @@ uip_process(u8_t flag)
       }
     }
   }
+#endif /* UIP_CHECK_TCP_OPTIONS */
   
   /* Our response will be a SYNACK. */
 #if UIP_ACTIVE_OPEN
@@ -1530,6 +1583,9 @@ uip_process(u8_t flag)
        (BUF->flags & TCP_CTL) == (TCP_SYN | TCP_ACK)) {
 
       /* Parse the TCP MSS option, if present. */
+#if UIP_CHECK_TCP_OPTIONS
+      uip_parse_mss(uip_connr);
+#else /* UIP_CHECK_TCP_OPTIONS */
       if((BUF->tcpoffset & 0xf0) > 0x50) {
 	for(c = 0; c < ((BUF->tcpoffset >> 4) - 5) << 2 ;) {
 	  opt = uip_buf[UIP_IPTCPH_LEN + UIP_LLH_LEN + c];
@@ -1561,6 +1617,7 @@ uip_process(u8_t flag)
 	  }
 	}
       }
+#endif /* UIP_CHECK_TCP_OPTIONS */
       uip_connr->tcpstateflags = UIP_ESTABLISHED;
       uip_connr->rcv_nxt[0] = BUF->seqno[0];
       uip_connr->rcv_nxt[1] = BUF->seqno[1];
