@@ -381,6 +381,20 @@
 #define UIP_BUFSIZE UIP_CONF_BUFFER_SIZE
 #endif /* UIP_CONF_BUFFER_SIZE */
 
+/**
+ * \def UIP_CONF_EXTERNAL_BUFFER
+ *
+ * Packet buffer storage supplied by the port.
+ *
+ * If defined in uip-conf.h, uIP does not allocate the uip_buf packet
+ * buffer and uses this expression in its place. It must evaluate to a
+ * pointer to u8_t which is suitably aligned for the packet headers
+ * and has room for UIP_BUFSIZE + 2 bytes. This lets a port share one
+ * buffer between uIP and its device driver.
+ *
+ * If it is not defined, uIP allocates the packet buffer itself.
+ */
+
 
 /**
  * Determines if statistics support should be compiled in.

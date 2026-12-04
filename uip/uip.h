@@ -419,7 +419,11 @@ void uip_setipid(u16_t id);
  }
  \endcode
  */
+#ifdef UIP_CONF_EXTERNAL_BUFFER
+#define uip_buf UIP_CONF_EXTERNAL_BUFFER
+#else /* UIP_CONF_EXTERNAL_BUFFER */
 extern u8_t uip_buf[UIP_BUFSIZE+2];
+#endif /* UIP_CONF_EXTERNAL_BUFFER */
 
 /** @} */
 
