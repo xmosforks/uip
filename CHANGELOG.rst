@@ -16,6 +16,8 @@ UNRELEASED
     which the port supplies in place of ``uip_buf``.
   * ADDED: ``UIP_CONF_ACTIVE_OPEN``, which a port that only accepts connections
     can define as 0 to leave out ``uip_connect()``.
+  * FIXED: uIP did not build with ``UIP_CONF_ACTIVE_OPEN`` defined as 0 and UDP
+    enabled.
   * FIXED: ``uip_poll_conn()`` sent data on a connection whose application had
     none to send, of the length which another connection had last sent. The
     lengths are now cleared before the application is called
