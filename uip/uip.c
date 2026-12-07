@@ -192,7 +192,10 @@ static u16_t lastport;       /* Keeps track of the last port used for
 
 /* Temporary variables. */
 u8_t uip_acc32[4];
-static u8_t c, opt;
+static u8_t c;
+#if !UIP_CHECK_TCP_OPTIONS
+static u8_t opt;
+#endif /* !UIP_CHECK_TCP_OPTIONS */
 static u16_t tmp16;
 
 /* Structures and definitions. */
