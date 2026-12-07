@@ -4,11 +4,14 @@ uIP change log
 Changes made in this fork since uIP 1.0. For the changes up to uIP 1.0 see
 ``uip-1.0-changelog.txt``.
 
+Each revision of the fork is named for uIP 1.0, which has the tag
+``uip-1-0``, and has a tag of its own name.
+
 A fix is on by default, and names the setting for ``uip-conf.h`` which gives
 the behaviour of uIP 1.0 when it is defined as 0.
 
-UNRELEASED
-----------
+uip-1-0+xmos.1
+--------------
 
   * ADDED: A description of this fork and its known issues in ``README``, a
     ``LICENSE`` file and this change log.

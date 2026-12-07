@@ -18,6 +18,10 @@ CHANGELOG.rst lists each change and its setting. uip-1.0-changelog.txt
 is the original record of the changes up to uIP 1.0. The tests in
 tests/ run on a host: "make -C tests".
 
+A revision of the fork which is in use has a tag which is not moved:
+uip-1-0+xmos.1, then uip-1-0+xmos.2 and so on. They are revisions of
+the source, not releases.
+
 AMNESIA:33
 ----------
 
