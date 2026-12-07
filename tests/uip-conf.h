@@ -1,6 +1,7 @@
 /*
- * Configuration of uIP for the tests, which run on a host. UDP and the
- * reassembly of IP fragments are on, so that all of uIP is built.
+ * Configuration of uIP for the tests, which run on a host. UDP, the
+ * reassembly of IP fragments and IPv4 multicast are on, so that all of
+ * uIP is built.
  */
 #ifndef __UIP_CONF_H__
 #define __UIP_CONF_H__
@@ -29,6 +30,7 @@ extern u8_t *test_frame;
 #define UIP_CONF_UDP             1
 #define UIP_CONF_UDP_CONNS       2
 #define UIP_CONF_REASSEMBLY      1
+#define UIP_CONF_IPV4_MULTICAST  1
 
 typedef int uip_tcp_appstate_t;
 void test_appcall(void);

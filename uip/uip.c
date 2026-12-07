@@ -1004,7 +1004,14 @@ uip_process(u8_t flag)
     
     /* Check if the packet is destined for our IP address. */
 #if !UIP_CONF_IPV6
-    if(!uip_ipaddr_cmp(BUF->destipaddr, uip_hostaddr)) {
+    if(!uip_ipaddr_cmp(BUF->destipaddr, uip_hostaddr)
+#if UIP_IPV4_MULTICAST
+       /* A UDP packet for a multicast group is kept, for a UDP
+	  connection to that group. */
+       && !(BUF->proto == UIP_PROTO_UDP &&
+	    uip_ipaddr_ismulticast(BUF->destipaddr))
+#endif /* UIP_IPV4_MULTICAST */
+       ) {
       UIP_STAT(++uip_stat.ip.drop);
       goto drop;
     }
@@ -1207,9 +1214,21 @@ uip_process(u8_t flag)
        UDPBUF->destport == uip_udp_conn->lport &&
        (uip_udp_conn->rport == 0 ||
         UDPBUF->srcport == uip_udp_conn->rport) &&
+#if UIP_IPV4_MULTICAST && !UIP_CONF_IPV6
+       /* A packet for a multicast group is for the connection to that
+	  group alone. Such a connection is also given what is sent to
+	  this host, from any address. */
+       (uip_ipaddr_ismulticast(BUF->destipaddr)?
+	uip_ipaddr_cmp(BUF->destipaddr, uip_udp_conn->ripaddr):
+	(uip_ipaddr_ismulticast(uip_udp_conn->ripaddr) ||
+	 uip_ipaddr_cmp(uip_udp_conn->ripaddr, all_zeroes_addr) ||
+	 uip_ipaddr_cmp(uip_udp_conn->ripaddr, all_ones_addr) ||
+	 uip_ipaddr_cmp(BUF->srcipaddr, uip_udp_conn->ripaddr)))) {
+#else /* UIP_IPV4_MULTICAST && !UIP_CONF_IPV6 */
        (uip_ipaddr_cmp(uip_udp_conn->ripaddr, all_zeroes_addr) ||
 	uip_ipaddr_cmp(uip_udp_conn->ripaddr, all_ones_addr) ||
 	uip_ipaddr_cmp(BUF->srcipaddr, uip_udp_conn->ripaddr))) {
+#endif /* UIP_IPV4_MULTICAST && !UIP_CONF_IPV6 */
       goto udp_found;
     }
   }

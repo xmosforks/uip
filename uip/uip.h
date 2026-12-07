@@ -979,6 +979,14 @@ struct uip_udp_conn *uip_udp_new(uip_ipaddr_t *ripaddr, u16_t rport);
                   } while(0)
 
 /**
+ * Whether an IPv4 address is that of a multicast group, 224.0.0.0 to
+ * 239.255.255.255.
+ *
+ * \hideinitializer
+ */
+#define uip_ipaddr_ismulticast(addr) ((((const u8_t *)(addr))[0] & 0xf0) == 0xe0)
+
+/**
  * Pick the first octet of an IP address.
  *
  * Picks out the first octet of an IP address.

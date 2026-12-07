@@ -57,4 +57,8 @@ UNRELEASED
   * ADDED: ``UIP_CONF_RESOLV_ID``, an expression with which a port supplies DNS
     transaction IDs that cannot be predicted. Without it they are as in uIP
     1.0.
+  * ADDED: ``UIP_CONF_IPV4_MULTICAST``, with which a UDP connection to an IPv4
+    multicast group receives what is sent to that group, and ``uip_arp_out()``
+    gives what the connection sends the Ethernet address of the group. Off by
+    default. There is no IGMP.
   * ADDED: Tests in ``tests``, which send the packets above to uIP on a host.

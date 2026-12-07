@@ -11,8 +11,9 @@ CC ?= cc
 SANITIZE ?= -fsanitize=address
 CFLAGS ?= -std=gnu11 -g -O1 -w
 INCLUDES = -I. -I../uip -I../apps/resolv
-SOURCES = test_uip.c ../uip/uip.c ../apps/resolv/resolv.c
-HEADERS = uip-conf.h ../uip/uip.h ../uip/uipopt.h ../apps/resolv/resolv.h
+SOURCES = test_uip.c ../uip/uip.c ../uip/uip_arp.c ../apps/resolv/resolv.c
+HEADERS = uip-conf.h ../uip/uip.h ../uip/uipopt.h ../uip/uip_arp.h \
+	../apps/resolv/resolv.h
 
 check: test_uip
 	./test_uip

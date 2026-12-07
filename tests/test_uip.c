@@ -20,6 +20,7 @@
 #undef HTONS
 
 #include "uip.h"
+#include "uip_arp.h"
 
 /* From resolv.h, which cannot be included along with uip-conf.h here. */
 void resolv_appcall(void);
@@ -54,6 +55,7 @@ static unsigned tcp_data_calls, tcp_longest, tcp_last;
 static u8_t tcp_data[16];
 static const char *tcp_reply;	/* Sent in reply to data, if not NULL. */
 static unsigned udp_data_calls, udp_longest;
+static const char *udp_reply;	/* Sent in reply to data, if not NULL. */
 static unsigned found_calls, found_failures;
 static u8_t found_address[4];
 
@@ -82,6 +84,10 @@ test_udp_appcall(void)
     ++udp_data_calls;
     if(uip_datalen() > udp_longest) {
       udp_longest = uip_datalen();
+    }
+    if(udp_reply != NULL) {
+      memcpy(uip_appdata, udp_reply, strlen(udp_reply));
+      uip_udp_send(strlen(udp_reply));
     }
   }
   resolv_appcall();
@@ -581,6 +587,85 @@ test_udp_length(void)
 }
 
 /*---------------------------------------------------------------------------*/
+/* IPv4 multicast, UIP_CONF_IPV4_MULTICAST. */
+
+static const u8_t group[4] = {224, 0, 0, 251};
+
+/* Sends four bytes from port 5353 to port 5353 of an address. */
+static void
+datagram_input(const u8_t *destination, unsigned protocol)
+{
+  u8_t *ip = test_frame + IP;
+
+  clear_frame();
+  put16(test_frame + UDP, 5353);
+  put16(test_frame + UDP + 2, 5353);
+  put16(test_frame + UDP + 4, 8 + 4);
+  ip_header(protocol, 20 + 8 + 4, 0);
+  memcpy(ip + 16, destination, 4);
+  put16(ip + 10, 0);
+  put16(ip + 10, ~checksum(ip, 20, 0) & 0xffff);
+  input(20 + 8 + 4);
+}
+
+static void
+test_multicast(void)
+{
+  static const u8_t other_group[4] = {224, 0, 0, 252};
+  static const u8_t group_ethernet[6] = {0x01, 0x00, 0x5e, 0x00, 0x00, 0xfb};
+  struct uip_udp_conn *conn;
+  uip_ipaddr_t address;
+
+  uip_ipaddr(address, group[0], group[1], group[2], group[3]);
+  conn = uip_udp_new(&address, HTONS(5353));
+  CHECK(conn != NULL);
+  uip_udp_bind(conn, HTONS(5353));
+  conn->ttl = 255;
+
+  /* The connection is given what is sent to its group and to this
+     host, and not what is sent to another group. */
+  datagram_input(group, UIP_PROTO_UDP);
+  CHECK(udp_data_calls == 1 && udp_longest == 4);
+  datagram_input(host, UIP_PROTO_UDP);
+  CHECK(udp_data_calls == 2);
+  datagram_input(other_group, UIP_PROTO_UDP);
+  CHECK(udp_data_calls == 2 && uip_len == 0);
+
+  /* Only UDP is accepted for a group. */
+  datagram_input(group, UIP_PROTO_TCP);
+  CHECK(udp_data_calls == 2 && uip_len == 0);
+  datagram_input(group, UIP_PROTO_ICMP);
+  CHECK(udp_data_calls == 2 && uip_len == 0);
+
+  /* What it sends goes to the group, at its Ethernet address. */
+  udp_reply = "name";
+  datagram_input(host, UIP_PROTO_UDP);
+  CHECK(uip_len == 20 + 8 + 4);
+  CHECK(memcmp(test_frame + IP + 16, group, 4) == 0);
+  CHECK(test_frame[IP + 8] == 255);
+  CHECK(get16(test_frame + UDP + 2) == 5353);
+  uip_arp_out();
+  CHECK(uip_len == IP + 20 + 8 + 4);
+  CHECK(memcmp(test_frame, group_ethernet, 6) == 0);
+}
+
+/* A connection which is not to a group is not given what is sent to
+   one, as it is not without the option. */
+static void
+test_multicast_other_connections(void)
+{
+  struct uip_udp_conn *conn;
+
+  conn = uip_udp_new(NULL, HTONS(5353));
+  CHECK(conn != NULL);
+  uip_udp_bind(conn, HTONS(5353));
+  datagram_input(host, UIP_PROTO_UDP);
+  CHECK(udp_data_calls == 1);
+  datagram_input(group, UIP_PROTO_UDP);
+  CHECK(udp_data_calls == 1 && uip_len == 0);
+}
+
+/*---------------------------------------------------------------------------*/
 /* The reassembly of IP fragments. */
 
 static void
@@ -811,6 +896,9 @@ main(void)
     {"TCP header length (CVE-2026-18727)", test_tcp_header_length},
     {"UDP header length (CVE-2026-18727)", test_udp_length},
     {"TCP urgent pointer (CVE-2020-17437)", test_urgent_pointer},
+    {"UDP connection to a multicast group", test_multicast},
+    {"Multicast group and other UDP connections",
+     test_multicast_other_connections},
     {"Reassembly of two fragments", test_reassembly},
     {"Fragment at the end of the buffer (CVE-2020-17438)",
      test_fragment_at_end_of_buffer},

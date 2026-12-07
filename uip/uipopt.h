@@ -601,6 +601,26 @@
 #endif /* UIP_CONF_BROADCAST */
 
 /**
+ * IPv4 multicast support.
+ *
+ * With this set, a UDP connection whose remote address is an IPv4
+ * multicast group is given the packets which are sent to that group,
+ * and those sent to this host from any address. What it sends goes to
+ * the group, and uip_arp_out() gives such a packet the Ethernet
+ * address of the group.
+ *
+ * There is no IGMP. This is for a group which needs no membership
+ * report, such as that of mDNS on the local link.
+ *
+ * \hideinitializer
+ */
+#ifndef UIP_CONF_IPV4_MULTICAST
+#define UIP_IPV4_MULTICAST 0
+#else /* UIP_CONF_IPV4_MULTICAST */
+#define UIP_IPV4_MULTICAST UIP_CONF_IPV4_MULTICAST
+#endif /* UIP_CONF_IPV4_MULTICAST */
+
+/**
  * Print out a uIP log message.
  *
  * This function must be implemented by the module that uses uIP, and
